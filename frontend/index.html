@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Post Sharing System</title>
+
+<style>
+
+body{
+    font-family: Arial;
+    background:#f1f5f9;
+    margin:0;
+    padding:0;
+}
+
+header{
+    background:#2563eb;
+    color:white;
+    text-align:center;
+    padding:20px;
+    font-size:30px;
+}
+
+.container{
+    width:90%;
+    max-width:700px;
+    margin:20px auto;
+}
+
+.box{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    margin-bottom:20px;
+}
+
+input, textarea{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border:1px solid #ccc;
+}
+
+button{
+    padding:10px 20px;
+    margin-top:10px;
+    background:#2563eb;
+    color:white;
+    border:none;
+    cursor:pointer;
+    border-radius:5px;
+}
+
+.post{
+    background:white;
+    padding:15px;
+    margin-top:20px;
+    border-radius:10px;
+}
+
+.post img{
+    width:100%;
+    margin-top:10px;
+    border-radius:10px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+Post Sharing System
+</header>
+
+<div class="container">
+
+<div class="box">
+
+<h2>Login</h2>
+
+<input type="text" id="username" placeholder="Enter Username">
+
+<input type="password" id="password" placeholder="Enter Password">
+
+<button id="loginBtn">Login</button>
+
+</div>
+
+<div class="box" id="postBox" style="display:none;">
+
+<h2>Create Post</h2>
+
+<textarea id="content" placeholder="Write your post"></textarea>
+
+<input type="file" id="image">
+
+<button id="postBtn">Post</button>
+
+</div>
+
+<h2>🔥 Trending Posts</h2>
+
+<div id="posts"></div>
+
+</div>
+
+<script>
+
+/* LOGIN */
+
+document.getElementById("loginBtn").addEventListener("click", () => {
+
+    let username = document.getElementById("username").value;
+
+    let password = document.getElementById("password").value;
+
+    if(username === "" || password === ""){
+
+        alert("Enter Username and Password");
+
+        return;
+
+    }
+
+    alert("Login Successful");
+
+    document.getElementById("postBox").style.display = "block";
+
+    loadPosts();
+
+});
+
+/* CREATE POST */
+
+document.getElementById("postBtn").addEventListener("click", async () => {
+
+    let username = document.getElementById("username").value;
+
+    let content = document.getElementById("content").value;
+
+    let image = document.getElementById("image").files[0];
+
+    let formData = new FormData();
+
+    formData.append("username", username);
+
+    formData.append("content", content);
+
+    if(image){
+
+        formData.append("image", image);
+
+    }
+
+    try{
+
+        let response = await fetch("http://localhost:5000/createPost", {
+
+            method: "POST",
+
+            body: formData
+
+        });
+
+        let data = await response.text();
+
+        alert(data);
+
+        document.getElementById("content").value = "";
+
+        document.getElementById("image").value = "";
+
+        loadPosts();
+
+    }
+
+    catch(error){
+
+        console.log(error);
+
+        alert("Server Error");
+
+    }
+
+});
+
+/* LOAD POSTS */
+
+async function loadPosts() {
+
+    const response = await fetch("http://localhost:5000/posts");
+
+    const data = await response.json();
+
+    const postsContainer = document.getElementById("posts");
+
+    postsContainer.innerHTML = "";
+
+    /* TRENDING POSTS */
+
+    data.sort((a, b) => b.likes - a.likes);
+
+    data.forEach((post) => {
+
+        postsContainer.innerHTML += `
+
+        <div class="post">
+
+            <h3>${post.username}</h3>
+
+            <p>${post.content}</p>
+
+            ${
+                post.image
+                ?
+                `
+                <img
+                  src="http://localhost:5000/uploads/${post.image}"
+                >
+                `
+                :
+                ""
+            }
+
+            <br><br>
+
+            <button>
+                ❤️ ${post.likes}
+            </button>
+
+        </div>
+
+        `;
+
+    });
+
+}
+
+</script>
+
+</body>
+</html>
